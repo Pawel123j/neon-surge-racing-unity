@@ -16,6 +16,8 @@ The scene contains one bootstrap object. It builds the track, start line, checkp
 - **Escape** — pause or resume
 - **R** — reset the trial and return to the start screen
 
+Controls are keyboard-only. There is no touch or on-screen driving input. Releasing the throttle brakes the car to a stop, and releasing a steering key stops the turn on the next frame.
+
 Begin the trial, drive through the magenta start line, and follow the four gates in order. The clock starts on the first start-line crossing and stops after the third lap. Steer left through the course and ease off in the long bends.
 
 ## Tests and build
