@@ -22,7 +22,7 @@ Begin the trial, drive through the magenta start line, and follow the four gates
 
 ## Tests and build
 
-The EditMode suite in `Assets/Scripts/Tests/EditMode` covers trial start, checkpoint ordering, laps with a skipped gate, repeated contacts with the same gate, lap timing, finish state, and reset behavior, including a restart through the race manager that parks the car on the grid until the next start. It also builds the circuit to check the layout: the four gates run counter-clockwise, the last segment closes on the start/finish gate, the car starts behind that gate, and the road ring has no seam gap. In Unity, open **Window → General → Test Runner**, choose **EditMode**, and run the suite.
+The EditMode suite in `Assets/Scripts/Tests/EditMode` covers trial start, checkpoint ordering, laps with a skipped gate, repeated contacts with the same gate, lap timing, finish state, and reset behavior, including a restart through the race manager that parks the car on the grid until the next start. It also builds the circuit to check the layout: the four gates run counter-clockwise, the last segment closes on the start/finish gate, the car starts behind that gate, and the road ring has no seam gap. Another test checks that the saved scene holds exactly one bootstrap and no prebuilt car, race manager, camera, or audio listener, so each time the scene loads there is exactly one of each. In Unity, open **Window → General → Test Runner**, choose **EditMode**, and run the suite.
 
 The standalone scene is registered in `ProjectSettings/EditorBuildSettings.asset`. Select a target in Build Profiles / Build Settings and build when a Unity 6 editor is available.
 
