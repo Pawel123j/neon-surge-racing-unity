@@ -26,6 +26,8 @@ The EditMode suite in `Assets/Scripts/Tests/EditMode` covers trial start, checkp
 
 The standalone scene is registered in `ProjectSettings/EditorBuildSettings.asset`. Select a target in Build Profiles / Build Settings and build when a Unity 6 editor is available.
 
+Without the editor, the only check is the static job in `.github/workflows/unity-structure.yml`. It needs only Python 3 and validates `.meta` GUIDs, the package manifest, and scene registration. It does not compile scripts or run tests.
+
 **Validation status:** project files and EditMode tests are included, but this session did not run Unity. The user deferred the final editor import, EditMode run, and platform build to a Unity-enabled environment.
 
 ## Scope
