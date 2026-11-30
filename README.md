@@ -20,7 +20,7 @@ Begin the trial, drive through the magenta start line, and follow the four gates
 
 ## Tests and build
 
-The EditMode suite in `Assets/Scripts/Tests/EditMode` covers trial start, checkpoint ordering, lap timing, finish state, and reset behavior. In Unity, open **Window → General → Test Runner**, choose **EditMode**, and run the suite.
+The EditMode suite in `Assets/Scripts/Tests/EditMode` covers trial start, checkpoint ordering, lap timing, finish state, and reset behavior. It also builds the circuit to check the layout: the four gates run counter-clockwise, the last segment closes on the start/finish gate, the car starts behind that gate, and the road ring has no seam gap. In Unity, open **Window → General → Test Runner**, choose **EditMode**, and run the suite.
 
 The standalone scene is registered in `ProjectSettings/EditorBuildSettings.asset`. Select a target in Build Profiles / Build Settings and build when a Unity 6 editor is available.
 
