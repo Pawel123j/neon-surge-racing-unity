@@ -54,6 +54,45 @@ namespace NeonSurge.Tests
             Assert.That(race.RegisterCheckpoint(1), Is.False);
         }
 
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        public void FinishGateDoesNotCloseALapWithASkippedGate(int skipped)
+        {
+            var race = new RaceProgress();
+            race.RegisterCheckpoint(0);
+            race.Tick(5f);
+            for (var gate = 1; gate < RaceProgress.CheckpointCount; gate++)
+                if (gate != skipped)
+                    Assert.That(race.RegisterCheckpoint(gate), Is.EqualTo(gate < skipped), "gate " + gate);
+
+            Assert.That(race.RegisterCheckpoint(0), Is.False, "finish with gate " + skipped + " missing");
+            Assert.That(race.LapsCompleted, Is.Zero);
+            Assert.That(race.LapTimes, Is.Empty);
+            Assert.That(race.CurrentLap, Is.EqualTo(1));
+            Assert.That(race.CurrentLapTime, Is.EqualTo(5f));
+            Assert.That(race.NextCheckpoint, Is.EqualTo(skipped));
+            Assert.That(race.CheckpointsPassed, Is.EqualTo(skipped));
+        }
+
+        [Test]
+        public void ReturningToTheSkippedGateResumesTheSameLap()
+        {
+            var race = new RaceProgress();
+            race.RegisterCheckpoint(0);
+            race.RegisterCheckpoint(1);
+            race.Tick(4f);
+            race.RegisterCheckpoint(3);
+            race.RegisterCheckpoint(0);
+            race.Tick(2f);
+            Assert.That(race.RegisterCheckpoint(2), Is.True);
+            Assert.That(race.RegisterCheckpoint(3), Is.True);
+            Assert.That(race.RegisterCheckpoint(0), Is.True);
+            Assert.That(race.LapsCompleted, Is.EqualTo(1));
+            Assert.That(race.LapTimes, Is.EqualTo(new[] { 6f }));
+            Assert.That(race.TotalTime, Is.EqualTo(6f));
+        }
+
         [Test]
         public void RestartClearsThePreviousTrialAndIgnoresNegativeTime()
         {
