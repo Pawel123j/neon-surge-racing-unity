@@ -8,6 +8,10 @@ PlayerSettings:
   companyName: Neon Arcade
   productName: Neon Surge
   defaultScreenOrientation: 4
+  allowedAutorotateToPortrait: 0
+  allowedAutorotateToPortraitUpsideDown: 0
+  allowedAutorotateToLandscapeRight: 1
+  allowedAutorotateToLandscapeLeft: 1
   defaultIsNativeResolution: 1
   defaultScreenWidth: 1440
   defaultScreenHeight: 900
@@ -35,6 +39,8 @@ PlayerSettings:
   gcWBarrierValidation: 0
   applicationIdentifier:
     Standalone: com.neonarcade.neonsurge
+    Android: com.neonarcade.neonsurge
+    iPhone: com.neonarcade.neonsurge
   bundleVersion: 1.0.0
   AndroidBundleVersionCode: 1
   iPhoneBuildNumber: 1

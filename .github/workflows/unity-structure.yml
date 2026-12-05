@@ -48,7 +48,8 @@ jobs:
           json.loads(Path("Packages/packages-lock.json").read_text(encoding="utf-8"))
           settings = Path("ProjectSettings/EditorBuildSettings.asset").read_text(encoding="utf-8")
           assert "Assets/Scenes/NeonSurge.unity" in settings, "Bootstrap scene is not registered"
-          for name in ("RaceProgress.cs", "GameBootstrap.cs", "RaceProgressTests.cs"):
+          for name in ("RaceProgress.cs", "GameBootstrap.cs", "RaceProgressTests.cs",
+                       "TouchDriveLayout.cs", "TouchDriveLayoutTests.cs"):
               assert list(root.rglob(name)), f"Required source missing: {name}"
 
           print(f"Static Unity integrity PASS ({len(guids)} GUIDs checked).")
