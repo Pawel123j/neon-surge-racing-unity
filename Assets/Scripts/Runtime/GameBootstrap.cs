@@ -9,6 +9,7 @@ namespace NeonSurge
         private void Awake()
         {
             Application.runInBackground = true;
+            if (Application.isMobilePlatform) ConfigureMobileDisplay();
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.19f, 0.24f, 0.33f);
             RenderSettings.ambientIntensity = 0.8f;
@@ -18,6 +19,19 @@ namespace NeonSurge
             var race = new GameObject("Race System").AddComponent<RaceManager>();
             var car = TrackBuilder.Build(race);
             race.Initialize(car);
+        }
+
+        /// <summary>The HUD and touch pads are laid out for a wide screen, so phones stay in landscape.</summary>
+        private static void ConfigureMobileDisplay()
+        {
+            Screen.autorotateToPortrait = false;
+            Screen.autorotateToPortraitUpsideDown = false;
+            Screen.autorotateToLandscapeLeft = true;
+            Screen.autorotateToLandscapeRight = true;
+            Screen.orientation = ScreenOrientation.AutoRotation;
+            Screen.sleepTimeout = SleepTimeout.NeverSleep;
+            Input.multiTouchEnabled = true;
+            Application.targetFrameRate = 60;
         }
 
         private static void BuildLighting()

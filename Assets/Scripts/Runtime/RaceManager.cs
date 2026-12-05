@@ -21,10 +21,32 @@ namespace NeonSurge
         private GUIStyle smallStyle;
         private GUIStyle timerStyle;
         private GUIStyle buttonStyle;
+        private GUIStyle padStyle;
+        private bool touchSeen;
 
         public bool CanDrive { get { return armed && !paused && !progress.Finished; } }
         public bool CanRegisterCheckpoints { get { return CanDrive; } }
         public RaceProgress Progress { get { return progress; } }
+
+        /// <summary>On-screen pads are shown on phones and tablets, and on any screen after its first touch.</summary>
+        public bool ShowTouchControls { get { return touchSeen || Application.isMobilePlatform; } }
+
+        public void NotifyTouchSeen()
+        {
+            touchSeen = true;
+        }
+
+        public TouchDriveLayout CurrentTouchLayout()
+        {
+            return TouchDriveLayout.Create(GuiSafeArea());
+        }
+
+        private static Rect GuiSafeArea()
+        {
+            var safe = Screen.safeArea;
+            if (safe.width <= 0f || safe.height <= 0f) safe = new Rect(0f, 0f, Screen.width, Screen.height);
+            return TouchDriveLayout.ScreenRectToGui(safe, Screen.height);
+        }
 
         private void Awake()
         {
@@ -94,21 +116,23 @@ namespace NeonSurge
         private void OnGUI()
         {
             EnsureStyles();
-            var compact = Screen.width < 760;
+            var safe = GuiSafeArea();
+            var touch = ShowTouchControls;
+            var compact = safe.width < 760;
             var scale = Mathf.Clamp(Screen.width / 1440f, 0.62f, 1.15f);
-            var margin = 18f * scale;
-            var panelWidth = compact ? Screen.width - margin * 2f : 380f * scale;
+            var margin = safe.xMin + 18f * scale;
+            var panelWidth = compact ? safe.width - 36f * scale : 380f * scale;
             var panelHeight = compact ? 75f * scale : 83f * scale;
-            var hudTop = 15f * scale;
+            var hudTop = safe.yMin + 15f * scale;
             var rightWidth = compact ? panelWidth : 292f * scale;
-            var rightX = compact ? margin : Screen.width - rightWidth - margin;
+            var rightX = compact ? margin : safe.xMax - rightWidth - 18f * scale;
             var rightY = compact ? hudTop + panelHeight + 8f * scale : hudTop;
 
             DrawRect(new Rect(margin, hudTop, panelWidth, panelHeight), Ink);
             DrawText(new Rect(margin + 16f * scale, hudTop + 10f * scale, panelWidth - 24f * scale, 23f * scale),
                 "NEON SURGE  /  NIGHT CIRCUIT", labelStyle, Cyan);
             DrawText(new Rect(margin + 16f * scale, hudTop + 39f * scale, panelWidth - 24f * scale, 23f * scale),
-                "WASD OR ARROWS TO DRIVE", smallStyle, Muted);
+                touch ? "HOLD THE PADS TO DRIVE" : "WASD OR ARROWS TO DRIVE", smallStyle, Muted);
 
             DrawRect(new Rect(rightX, rightY, rightWidth, 88f * scale), Ink);
             DrawText(new Rect(rightX + 13f * scale, rightY + 8f * scale, rightWidth - 20f * scale, 18f * scale),
@@ -118,7 +142,7 @@ namespace NeonSurge
                 !progress.Started && bestTime <= 0f ? "--:--.--" : FormatTime(displayTime), timerStyle, Color.white);
 
             var progressTop = compact ? rightY + 99f * scale : hudTop + panelHeight + 12f * scale;
-            DrawRaceStrip(progressTop, scale, compact, margin, rightWidth, rightX);
+            DrawRaceStrip(progressTop, scale, compact, margin, compact ? panelWidth : rightWidth, rightX);
 
             if (!armed)
                 DrawOverlay("NEON SURGE", "NIGHT CIRCUIT / 03 LAPS", "Drive through the start gate and follow each checkpoint in order.\nSteer left through the course and ease off in the long bends. The clock starts at the line.", "BEGIN TIME TRIAL", BeginTrial, scale);
@@ -126,14 +150,44 @@ namespace NeonSurge
                 DrawOverlay("PAUSED", "TAKE A BREATHER", "Your time is stopped. Resume when you are ready, or reset the trial.", "RESUME RACE", ResumeTrial, scale, true);
             else if (progress.Finished)
                 DrawResults(scale);
+            else if (touch)
+                DrawTouchControls();
             else
-                DrawText(new Rect(margin, Screen.height - 38f * scale, Screen.width - margin * 2f, 24f * scale),
+                DrawText(new Rect(margin, safe.yMax - 38f * scale, safe.width - 36f * scale, 24f * scale),
                     "WASD / ARROWS DRIVE    |    ESC PAUSE    |    R RESTART", smallStyle, Muted);
+        }
+
+        private void DrawTouchControls()
+        {
+            var layout = CurrentTouchLayout();
+            var input = car != null ? car.TouchInput : new DriveInput();
+            DrawPad(layout.SteerLeft, "<", input.Steering < 0f, Cyan);
+            DrawPad(layout.SteerRight, ">", input.Steering > 0f, Cyan);
+            DrawPad(layout.Brake, "BRAKE", input.Throttle < 0f, Pink);
+            DrawPad(layout.Accelerate, "GAS", input.Throttle > 0f, Cyan);
+
+            GUI.backgroundColor = Ink;
+            GUI.contentColor = Color.white;
+            if (GUI.Button(layout.Pause, "II", padStyle)) TogglePause();
+            GUI.backgroundColor = Color.white;
+            GUI.contentColor = Color.white;
+        }
+
+        private void DrawPad(Rect rect, string label, bool pressed, Color accent)
+        {
+            DrawRect(rect, pressed ? new Color(accent.r, accent.g, accent.b, 0.55f) : new Color(Ink.r, Ink.g, Ink.b, 0.6f));
+            var edge = Mathf.Max(2f, rect.width * 0.03f);
+            var outline = new Color(accent.r, accent.g, accent.b, pressed ? 1f : 0.7f);
+            DrawRect(new Rect(rect.x, rect.y, rect.width, edge), outline);
+            DrawRect(new Rect(rect.x, rect.yMax - edge, rect.width, edge), outline);
+            DrawRect(new Rect(rect.x, rect.y, edge, rect.height), outline);
+            DrawRect(new Rect(rect.xMax - edge, rect.y, edge, rect.height), outline);
+            DrawText(rect, label, padStyle, Color.white);
         }
 
         private void DrawRaceStrip(float top, float scale, bool compact, float margin, float rightWidth, float rightX)
         {
-            var stripWidth = compact ? Screen.width - margin * 2f : rightWidth;
+            var stripWidth = rightWidth;
             var left = compact ? margin : rightX;
             var height = 58f * scale;
             DrawRect(new Rect(left, top, stripWidth, height), Ink);
@@ -219,6 +273,13 @@ namespace NeonSurge
                 fontStyle = FontStyle.Bold,
                 alignment = TextAnchor.MiddleLeft
             };
+            padStyle = new GUIStyle(GUI.skin.button)
+            {
+                fontSize = Mathf.RoundToInt(Mathf.Clamp(Mathf.Min(Screen.width, Screen.height) * 0.035f, 14f, 40f)),
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter
+            };
+            padStyle.normal.background = null;
             buttonStyle = new GUIStyle(GUI.skin.button)
             {
                 fontSize = Mathf.RoundToInt(15f * scale),

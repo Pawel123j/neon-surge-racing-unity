@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace NeonSurge
@@ -18,8 +19,12 @@ namespace NeonSurge
         private float speed;
         private Vector3 startPosition;
         private Quaternion startRotation;
+        private readonly List<Vector2> touchPointers = new List<Vector2>(5);
+        private DriveInput touchInput;
 
         public float Speed { get { return speed; } }
+        /// <summary>Input read from the on-screen pads this frame, used by the HUD to light pressed pads.</summary>
+        public DriveInput TouchInput { get { return touchInput; } }
 
         private void Awake()
         {
@@ -50,6 +55,8 @@ namespace NeonSurge
             if (Input.GetKeyDown(KeyCode.Escape)) race.TogglePause();
             if (Input.GetKeyDown(KeyCode.R)) race.RestartTrial();
 
+            touchInput = ReadTouchPads();
+
             if (!race.CanDrive)
             {
                 throttle = 0f;
@@ -57,11 +64,34 @@ namespace NeonSurge
                 return;
             }
 
-            throttle = (IsPressed(KeyCode.W, KeyCode.UpArrow) ? 1f : 0f) -
-                       (IsPressed(KeyCode.S, KeyCode.DownArrow) ? 1f : 0f);
-            steering = (IsPressed(KeyCode.D, KeyCode.RightArrow) ? 1f : 0f) -
-                       (IsPressed(KeyCode.A, KeyCode.LeftArrow) ? 1f : 0f);
+            var keyboard = new DriveInput(
+                (IsPressed(KeyCode.W, KeyCode.UpArrow) ? 1f : 0f) - (IsPressed(KeyCode.S, KeyCode.DownArrow) ? 1f : 0f),
+                (IsPressed(KeyCode.D, KeyCode.RightArrow) ? 1f : 0f) - (IsPressed(KeyCode.A, KeyCode.LeftArrow) ? 1f : 0f));
+            var combined = DriveInput.Combine(keyboard, touchInput);
+            throttle = combined.Throttle;
+            steering = combined.Steering;
+        }
 
+        private DriveInput ReadTouchPads()
+        {
+            if (Input.touchCount > 0) race.NotifyTouchSeen();
+            if (!race.ShowTouchControls) return new DriveInput();
+
+            touchPointers.Clear();
+            var height = Screen.height;
+            for (var index = 0; index < Input.touchCount; index++)
+            {
+                var touch = Input.GetTouch(index);
+                if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled) continue;
+                touchPointers.Add(TouchDriveLayout.ScreenToGui(touch.position, height));
+            }
+
+            // A held mouse button drives the pads in the editor's Game view. On devices a touch
+            // also moves the simulated mouse, so it is read only when no real touch is present.
+            if (Input.touchCount == 0 && Input.GetMouseButton(0))
+                touchPointers.Add(TouchDriveLayout.ScreenToGui(Input.mousePosition, height));
+
+            return race.CurrentTouchLayout().Evaluate(touchPointers);
         }
 
         private void FixedUpdate()
@@ -93,6 +123,7 @@ namespace NeonSurge
         {
             if (body == null) body = GetComponent<Rigidbody>();
             speed = 0f;
+            touchInput = new DriveInput();
             throttle = 0f;
             steering = 0f;
             body.position = startPosition;
