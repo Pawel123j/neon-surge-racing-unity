@@ -1,21 +1,46 @@
-MIT License
+Copyright (c) 2026 Paweł Jankowicz. All rights reserved.
 
-Copyright (c) 2026 Paweł Jankowicz
+This repository and all of its contents, including source code, documentation,
+graphics, audio, models and other assets (the "Software"), are the exclusive
+property of Paweł Jankowicz.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+No license is granted. You may not use, copy, modify, merge, publish,
+distribute, sublicense, sell, host, or create derivative works of the Software,
+in whole or in part, for any purpose, without the prior written permission of
+the copyright holder.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+The only exception is the minimum required by the GitHub Terms of Service:
+viewing this repository on GitHub and forking it within GitHub. That exception
+does not grant any right to use, run, copy, modify or distribute the Software
+outside of GitHub.
+
+Third-party components included in this repository (for example fonts, audio,
+data sets or libraries that carry their own license notice) remain subject to
+their own licenses and are not covered by this notice.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+IMPLIED.
+
+For permission requests, contact the copyright holder via GitHub:
+https://github.com/Pawel123j
+
+-------------------------------------------------------------------------------
+
+Copyright (c) 2026 Paweł Jankowicz. Wszelkie prawa zastrzeżone.
+
+To repozytorium i cała jego zawartość (kod źródłowy, dokumentacja, grafika,
+dźwięk, modele i inne zasoby) stanowią wyłączną własność Pawła Jankowicza.
+
+Nie udziela się żadnej licencji. Bez uprzedniej pisemnej zgody właściciela
+praw autorskich zabrania się używania, kopiowania, modyfikowania, łączenia,
+publikowania, rozpowszechniania, sublicencjonowania, sprzedaży, hostowania
+oraz tworzenia utworów zależnych, w całości lub w części, w jakimkolwiek celu.
+
+Jedynym wyjątkiem jest minimum wymagane przez Warunki korzystania z GitHub:
+przeglądanie repozytorium na GitHubie i tworzenie forka w ramach GitHuba. Ten
+wyjątek nie daje prawa do używania, uruchamiania, kopiowania, modyfikowania ani
+rozpowszechniania tego oprogramowania poza GitHubem.
+
+Komponenty stron trzecich zawarte w repozytorium (np. czcionki, dźwięki, zbiory
+danych lub biblioteki z własną informacją licencyjną) podlegają własnym
+licencjom i nie są objęte niniejszą informacją.
