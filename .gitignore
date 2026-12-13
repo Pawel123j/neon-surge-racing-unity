@@ -16,3 +16,16 @@
 *.mdb
 *.tmp
 *.unitypackage
+
+# Keep local signing material outside version control.
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.mobileprovision
+*.p8
+*.key
+*.pem
+*.ulf
+.env
+.env.local
