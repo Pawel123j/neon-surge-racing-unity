@@ -36,7 +36,7 @@ The EditMode suite in `Assets/Scripts/Tests/EditMode` covers the touch pad layou
 
 The standalone scene is registered in `ProjectSettings/EditorBuildSettings.asset`. Select a target in Build Profiles / Build Settings and build when a Unity 6 editor is available.
 
-Without the editor, the only check is the static job in `.github/workflows/unity-structure.yml`. It needs only Python 3 and validates `.meta` GUIDs, the package manifest, and scene registration. It does not compile scripts or run tests.
+CI has two workflows. `.github/workflows/unity-structure.yml` needs only Python 3 and validates `.meta` GUIDs, the package manifest, and scene registration; it does not compile scripts or run tests. `.github/workflows/unity-editmode.yml` runs the whole EditMode suite in the GameCI Unity 6000.0.30f1 image, writes a pass/fail summary to the run page, and uploads the NUnit XML as the `editmode-test-results` artifact. It needs a Unity licence stored as repository secrets: `UNITY_EMAIL`, `UNITY_PASSWORD`, and either `UNITY_LICENSE` (the contents of a personal `.ulf` file, see the [GameCI activation guide](https://game.ci/docs/github/activation)) or `UNITY_SERIAL` (Pro/Plus). Without those secrets the workflow prints a "Unity licence missing" warning and skips the test job instead of reporting a pass. Pull requests from forks never receive secrets, so the test job is skipped there too.
 
 **Validation status:** project files and EditMode tests are included, but Unity has not been run on this branch. The touch layout logic and its tests were compiled with Mono against minimal `UnityEngine`/NUnit stand-ins and all seven tests passed; the editor import, the full EditMode run, a device test, and platform builds still need a Unity 6.0.30f1 environment.
 

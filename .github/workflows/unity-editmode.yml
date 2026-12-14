@@ -1,0 +1,112 @@
+name: Unity EditMode tests
+
+# Runs the EditMode suite in Assets/Scripts/Tests/EditMode inside the
+# GameCI Unity 6000.0.30f1 editor image (version read from
+# ProjectSettings/ProjectVersion.txt).
+#
+# A Unity licence is required. Add ONE of these as repository secrets:
+#   - Personal licence: UNITY_LICENSE (contents of the .ulf file),
+#     UNITY_EMAIL and UNITY_PASSWORD
+#   - Pro/Plus serial:  UNITY_SERIAL, UNITY_EMAIL and UNITY_PASSWORD
+# Without them the "licence" job reports a warning and the test job is
+# skipped (not marked as passed). See README, "Tests and build".
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  licence:
+    name: Check Unity licence secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      available: ${{ steps.check.outputs.available }}
+    steps:
+      - id: check
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          if [ -n "$UNITY_EMAIL" ] && [ -n "$UNITY_PASSWORD" ] && { [ -n "$UNITY_LICENSE" ] || [ -n "$UNITY_SERIAL" ]; }; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "Unity licence secrets found; EditMode tests will run." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            msg="EditMode tests NOT run: add UNITY_EMAIL, UNITY_PASSWORD and UNITY_LICENSE (or UNITY_SERIAL) as repository secrets. Fork PRs never receive secrets."
+            echo "::warning title=Unity licence missing::$msg"
+            echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  editmode:
+    name: EditMode tests (Unity 6000.0.30f1)
+    needs: licence
+    if: needs.licence.outputs.available == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: Library
+          key: Library-editmode-${{ hashFiles('ProjectSettings/ProjectVersion.txt', 'Packages/packages-lock.json', 'Assets/**/*.asmdef') }}
+          restore-keys: |
+            Library-editmode-
+
+      - name: Run EditMode tests
+        id: tests
+        uses: game-ci/unity-test-runner@fa6ced25861c16ef56187828c43f76d00df43a23 # v4.3.2
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          testMode: editmode
+          artifactsPath: test-results
+
+      - name: Summarise NUnit results
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import os, xml.etree.ElementTree as ET
+          from pathlib import Path
+          files = sorted(Path("test-results").glob("*.xml"))
+          out = []
+          if not files:
+              out.append("No EditMode result XML was produced (Unity activation or import failed; see the step log).")
+          for f in files:
+              r = ET.parse(f).getroot()
+              a = r.attrib
+              out.append(f"**{f.name}**: result={a.get('result')} total={a.get('total')} passed={a.get('passed')} failed={a.get('failed')} skipped={a.get('skipped')}")
+              for tc in r.iter("test-case"):
+                  if tc.get("result") == "Failed":
+                      out.append(f"- FAILED {tc.get('fullname')}")
+          text = "\n".join(out)
+          print(text)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as s:
+              s.write(text + "\n")
+          PY
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: editmode-test-results
+          path: test-results
+          if-no-files-found: warn
+          retention-days: 14
