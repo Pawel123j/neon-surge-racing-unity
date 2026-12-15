@@ -1,0 +1,113 @@
+name: Unity player builds
+
+# Builds the game for every platform the README lists as a build target
+# (Windows, Linux, Android) with GameCI and Unity 6000.0.30f1, and uploads
+# each player as an artifact. A Unity licence is required: add UNITY_EMAIL,
+# UNITY_PASSWORD and UNITY_LICENSE (personal .ulf) or UNITY_SERIAL as
+# repository secrets. Without them the "licence" job prints a warning and the
+# build jobs are skipped, so no platform is reported as built.
+# The Android APK is signed with Unity's debug key; it is for side-loading
+# and device testing, not for a store release.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  licence:
+    name: Check Unity licence secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      available: ${{ steps.check.outputs.available }}
+    steps:
+      - id: check
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          if [ -n "$UNITY_EMAIL" ] && [ -n "$UNITY_PASSWORD" ] && { [ -n "$UNITY_LICENSE" ] || [ -n "$UNITY_SERIAL" ]; }; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "Unity licence secrets found; player builds will run." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            msg="Player builds NOT run: add UNITY_EMAIL, UNITY_PASSWORD and UNITY_LICENSE (or UNITY_SERIAL) as repository secrets. Fork PRs never receive secrets."
+            echo "::warning title=Unity licence missing::$msg"
+            echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  build:
+    name: Build ${{ matrix.targetPlatform }}
+    needs: licence
+    if: needs.licence.outputs.available == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        targetPlatform: [StandaloneWindows64, StandaloneLinux64, Android]
+    steps:
+      - name: Free disk space for the Unity image
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: Library
+          key: Library-${{ matrix.targetPlatform }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt', 'Packages/packages-lock.json', 'Assets/**/*.asmdef') }}
+          restore-keys: |
+            Library-${{ matrix.targetPlatform }}-
+
+      - name: Build player
+        uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00 # v4.8.2
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: ${{ matrix.targetPlatform }}
+          buildName: NeonSurge
+          versioning: None
+          androidExportType: androidPackage
+
+      - name: Check the player files
+        env:
+          TARGET: ${{ matrix.targetPlatform }}
+        run: |
+          set -euo pipefail
+          dir="build/$TARGET"
+          case "$TARGET" in
+            StandaloneWindows64) need=("$dir/NeonSurge.exe" "$dir/NeonSurge_Data") ;;
+            StandaloneLinux64)   need=("$dir/NeonSurge" "$dir/NeonSurge_Data") ;;
+            Android)             need=("$dir/NeonSurge.apk") ;;
+          esac
+          for path in "${need[@]}"; do
+            [ -e "$path" ] || { echo "::error::Missing $path"; ls -la "$dir" || true; exit 1; }
+          done
+          du -sh "$dir" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "$TARGET player built; not run on a device in CI." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload player
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: NeonSurge-${{ matrix.targetPlatform }}
+          path: build/${{ matrix.targetPlatform }}
+          if-no-files-found: error
+          retention-days: 14

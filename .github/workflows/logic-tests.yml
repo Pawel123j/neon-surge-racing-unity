@@ -1,0 +1,35 @@
+name: Game logic tests (.NET, no Unity)
+
+# Compiles RaceProgress.cs and TouchDriveLayout.cs together with their EditMode
+# tests straight from Assets/ and runs them with plain .NET and NUnit. This needs
+# no Unity licence, so the lap rules and the touch pads are checked on every push.
+# UnityEngine is replaced by the small stand-ins in Tools/LogicTests/UnityEngineStubs.cs;
+# the Unity EditMode run remains the reference for everything else.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  logic:
+    name: Race rules and touch pads (NUnit on .NET 8)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Run shared EditMode tests outside Unity
+        run: dotnet test Tools/LogicTests/NeonSurge.LogicTests.csproj --logger "console;verbosity=normal"

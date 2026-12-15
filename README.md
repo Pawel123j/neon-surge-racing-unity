@@ -30,16 +30,52 @@ Releasing the throttle brakes the car to a stop, and releasing steering stops th
 
 Begin the trial, drive through the magenta start line, and follow the four gates in order. The clock starts on the first start-line crossing and stops after the third lap. Steer left through the course and ease off in the long bends.
 
+## Platforms
+
+| Platform | What exists in the repo | Confirmed by |
+|---|---|---|
+| Windows (x64) | Standalone build target, keyboard controls | `Unity player builds` workflow (needs Unity licence secrets) |
+| Linux (x64) | Standalone build target, keyboard controls | `Unity player builds` workflow (needs Unity licence secrets) |
+| Android | Touch pads, landscape lock, safe-area layout, debug-signed APK target | `Unity player builds` workflow (APK build only) and the touch-pad tests; no phone test yet |
+| iOS | Player settings and the same touch code, no Xcode project | Nothing: an iOS build needs macOS and Xcode and is not part of CI |
+| macOS / WebGL | Not configured | — |
+
+A platform counts as working only after its build job has passed. Until the Unity licence secrets are added, those jobs are skipped with a warning and no platform is confirmed by a build.
+
 ## Tests and build
 
-The EditMode suite in `Assets/Scripts/Tests/EditMode` covers the touch pad layout (safe area, no overlaps, multi-touch, opposing pads cancelling, screen-to-GUI conversion), trial start, checkpoint ordering, laps with a skipped gate, repeated contacts with the same gate, lap timing, finish state, and reset behavior, including a restart through the race manager that parks the car on the grid until the next start. It also builds the circuit to check the layout: the four gates run counter-clockwise, the last segment closes on the start/finish gate, the car starts behind that gate, and the road ring has no seam gap. Another test checks that the saved scene holds exactly one bootstrap and no prebuilt car, race manager, camera, or audio listener, so each time the scene loads there is exactly one of each. In Unity, open **Window → General → Test Runner**, choose **EditMode**, and run the suite.
+Three layers check the project:
 
-The standalone scene is registered in `ProjectSettings/EditorBuildSettings.asset`. Select a target in Build Profiles / Build Settings and build when a Unity 6 editor is available.
+1. **Game logic tests without Unity** (`.github/workflows/logic-tests.yml`, runs on every push and PR). `Tools/LogicTests` compiles `RaceProgress.cs`, `TouchDriveLayout.cs` and their EditMode tests straight from `Assets/` and runs them with .NET 8 and NUnit. Only `Rect`, `Vector2` and `Mathf` are replaced by small stand-ins that follow Unity's documented behaviour. This covers the lap and checkpoint rules and the touch pads: safe-area placement, no overlaps, multi-touch, opposing pads cancelling, screen-to-GUI conversion, and keyboard plus touch combined. Run it locally with:
 
-Without the editor, the only check is the static job in `.github/workflows/unity-structure.yml`. It needs only Python 3 and validates `.meta` GUIDs, the package manifest, and scene registration. It does not compile scripts or run tests.
+   ```bash
+   dotnet test Tools/LogicTests/NeonSurge.LogicTests.csproj
+   ```
 
-**Validation status:** project files and EditMode tests are included, but Unity has not been run on this branch. The touch layout logic and its tests were compiled with Mono against minimal `UnityEngine`/NUnit stand-ins and all seven tests passed; the editor import, the full EditMode run, a device test, and platform builds still need a Unity 6.0.30f1 environment.
+   The folder sits outside `Assets/`, so Unity does not import it.
+
+2. **The full EditMode suite in Unity** (`Assets/Scripts/Tests/EditMode`). Besides the tests above it covers trial start, repeated contacts with the same gate, a restart through the race manager that parks the car on the grid, the circuit layout (four gates counter-clockwise, the last segment closing on the start/finish gate, the car behind it, no seam gap in the road ring), and a check that the saved scene holds exactly one bootstrap and no prebuilt car, race manager, camera, or audio listener. In Unity, open **Window → General → Test Runner**, choose **EditMode**, and run the suite.
+
+3. **Player builds** (`.github/workflows/unity-build.yml`). GameCI builds Windows x64, Linux x64 and an Android APK with Unity 6000.0.30f1, checks that the player files exist, and uploads each player as an artifact. It needs these repository secrets: `UNITY_EMAIL`, `UNITY_PASSWORD`, and either `UNITY_LICENSE` (contents of a personal `.ulf` file, see https://game.ci/docs/github/activation) or `UNITY_SERIAL`. Without them the `licence` job prints "Unity licence missing" and the builds are skipped, not reported as passed. Fork PRs never receive secrets.
+
+The static job in `.github/workflows/unity-structure.yml` needs only Python 3. It validates `.meta` GUIDs, the package manifest and scene registration, and rejects committed signing files and licences.
+
+To build by hand, open the project in Unity 6000.0.30f1, select a target in **Build Profiles**, and build. `Assets/Scenes/NeonSurge.unity` is the only scene in `ProjectSettings/EditorBuildSettings.asset`. For Android, install the Android module in Unity Hub, build an APK, and install it with `adb install NeonSurge.apk`.
+
+**Validation status:** the race rules and touch-pad logic pass their tests in CI with .NET (15 tests). The Unity editor import, the full EditMode run in Unity, the player builds and a test on a real phone have **not** been run yet: the repository has no Unity licence secrets, and this work was done without a Unity editor. Nothing in this README claims they passed.
+
+### Manual check on a phone
+
+Once the Android build job has produced `NeonSurge-Android`, install the APK and check:
+
+- the game opens in landscape and stays there when the phone is rotated;
+- all five pads are visible and not hidden by a notch or rounded corners;
+- one thumb on **<** or **>** and the other on **GAS** steer and accelerate at the same time;
+- **BRAKE** slows the car and then reverses it;
+- **II** pauses, and the pause screen's resume and restart buttons work;
+- the Android back button pauses and resumes;
+- a full three-lap run finishes and the best time is still shown after restarting the app.
 
 ## Scope
 
-The car uses an intentionally simple arcade controller. There are no AI opponents, online records, imported art, or vehicle damage. Mobile support covers on-screen touch controls, a landscape lock, and safe-area layout; a native Android or iOS build has not been produced yet. The game is a small offline time-trial demo.
+The car uses an intentionally simple arcade controller. There are no AI opponents, online records, imported art, or vehicle damage. Mobile support covers on-screen touch controls, a landscape lock, and safe-area layout; an Android APK can be built in CI once the licence secrets exist, and an iOS build is not set up. The game is a small offline time-trial demo.
