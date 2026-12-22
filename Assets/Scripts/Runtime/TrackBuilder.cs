@@ -32,13 +32,38 @@ namespace NeonSurge
             return BuildCar();
         }
 
+        /// <summary>
+        /// Horizontal distance from <paramref name="point"/> to the closest point on the track centre line.
+        /// Matches the road mesh, whose edges sit at EllipsePoint(θ) ± OutwardNormal(θ) * TrackHalfWidth.
+        /// </summary>
         public static float DistanceFromRoad(Vector3 point)
         {
-            var angle = Mathf.Atan2(point.z / RadiusZ, point.x / RadiusX);
-            var center = EllipsePoint(angle);
-            var normal = OutwardNormal(angle);
-            var delta = new Vector3(point.x - center.x, 0f, point.z - center.z);
-            return Mathf.Abs(Vector3.Dot(delta, normal));
+            const int maxIterations = 8;
+            const double maxStep = 0.5;
+            double a = RadiusX, b = RadiusZ, px = point.x, pz = point.z;
+
+            // The parametric angle is a good first guess; Newton's method then solves
+            // (P - E(t)) · E'(t) = 0, i.e. the foot of the perpendicular on the ellipse.
+            var t = System.Math.Atan2(pz / b, px / a);
+            for (var iteration = 0; iteration < maxIterations; iteration++)
+            {
+                var cos = System.Math.Cos(t);
+                var sin = System.Math.Sin(t);
+                var dx = px - a * cos;
+                var dz = pz - b * sin;
+                var tx = -a * sin;
+                var tz = b * cos;
+                var f = dx * tx + dz * tz;
+                var derivative = -(tx * tx + tz * tz) - dx * a * cos - dz * b * sin;
+                if (System.Math.Abs(derivative) < 1e-9) break;
+                var step = System.Math.Max(-maxStep, System.Math.Min(maxStep, f / derivative));
+                t -= step;
+                if (System.Math.Abs(step) < 1e-7) break;
+            }
+
+            var cx = px - a * System.Math.Cos(t);
+            var cz = pz - b * System.Math.Sin(t);
+            return (float)System.Math.Sqrt(cx * cx + cz * cz);
         }
 
         private static void CreateMaterials()

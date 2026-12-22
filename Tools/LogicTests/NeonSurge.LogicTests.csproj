@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Runs the engine-independent EditMode tests (race rules and touch pads) with plain .NET,
+    so CI checks them on every push even without a Unity licence. The game sources and
+    tests are compiled straight from Assets/; only the few UnityEngine types they use are
+    replaced by UnityEngineStubs.cs. The Unity EditMode run stays the reference.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RootNamespace>NeonSurge.LogicTests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/Scripts/Runtime/RaceProgress.cs" Link="Game/RaceProgress.cs" />
+    <Compile Include="../../Assets/Scripts/Runtime/TouchDriveLayout.cs" Link="Game/TouchDriveLayout.cs" />
+    <Compile Include="../../Assets/Scripts/Tests/EditMode/RaceProgressTests.cs" Link="Tests/RaceProgressTests.cs" />
+    <Compile Include="../../Assets/Scripts/Tests/EditMode/TouchDriveLayoutTests.cs" Link="Tests/TouchDriveLayoutTests.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+</Project>

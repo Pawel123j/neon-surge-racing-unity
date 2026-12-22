@@ -16,3 +16,20 @@
 *.mdb
 *.tmp
 *.unitypackage
+
+# Keep local signing material outside version control.
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.mobileprovision
+*.p8
+*.key
+*.pem
+*.ulf
+.env
+.env.local
+
+# .NET logic-test build output (Tools/LogicTests)
+Tools/LogicTests/bin/
+!Tools/LogicTests/*.csproj
